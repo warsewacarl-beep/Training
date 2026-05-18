@@ -1,0 +1,458 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Training">
+<meta name="theme-color" content="#0a0a0a">
+<title>PPL × Arnold</title>
+<link href="https://fonts.googleapis.com/css2?family=DM+Serif+Display&family=DM+Mono:wght@400;500&family=DM+Sans:wght@300;400;500&display=swap" rel="stylesheet">
+<style>
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+body {
+  background: #0a0a0a; color: #e8e8e8;
+  font-family: 'DM Sans', sans-serif;
+  min-height: 100vh; min-height: -webkit-fill-available;
+  overflow-x: hidden; -webkit-tap-highlight-color: transparent;
+}
+input[type=number]::-webkit-outer-spin-button,
+input[type=number]::-webkit-inner-spin-button { -webkit-appearance: none; }
+input[type=number] { -moz-appearance: textfield; }
+input:focus { outline: none; border-color: #c8a96e !important; }
+button { cursor: pointer; transition: opacity 0.15s; -webkit-tap-highlight-color: transparent; border: none; }
+button:active { opacity: 0.6; }
+::-webkit-scrollbar { display: none; }
+
+#app { display: flex; flex-direction: column; height: 100vh; height: -webkit-fill-available; }
+#header { background: #0a0a0a; border-bottom: 1px solid #1a1a1a; flex-shrink: 0; padding: env(safe-area-inset-top, 44px) 0 0; }
+#day-tabs { background: #0a0a0a; border-bottom: 1px solid #161616; flex-shrink: 0; overflow-x: auto; padding: 10px 14px; white-space: nowrap; }
+#content { flex: 1; overflow-y: auto; padding: 16px 14px 100px; -webkit-overflow-scrolling: touch; }
+
+.header-inner { padding: 14px 14px 0; max-width: 540px; margin: 0 auto; }
+.header-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.title-sub { font-family: 'DM Mono', monospace; font-size: 9px; color: #555; letter-spacing: 2px; text-transform: uppercase; }
+.title-main { font-family: 'DM Serif Display', serif; font-size: 22px; color: #e8e8e8; line-height: 1.1; }
+.week-nav { display: flex; gap: 6px; align-items: center; overflow-x: auto; flex-shrink: 0; }
+.week-btn { padding: 5px 10px; border-radius: 6px; font-family: 'DM Mono', monospace; font-size: 11px; font-weight: 600; white-space: nowrap; }
+.week-btn.active { background: #c8a96e; color: #0a0a0a; }
+.week-btn.inactive { background: #1a1a1a; color: #666; }
+.week-btn.add { background: transparent; border: 1px dashed #333 !important; color: #555; }
+.view-tabs { display: flex; }
+.view-tab { flex: 1; padding: 10px 0; background: none; font-family: 'DM Mono', monospace; font-size: 11px; letter-spacing: 1px; text-transform: uppercase; border-bottom: 2px solid transparent; }
+.day-tab { display: inline-block; margin-right: 6px; padding: 7px 12px; border-radius: 8px; font-family: 'DM Mono', monospace; font-size: 11px; border: 1px solid #222; background: transparent; color: #555; position: relative; white-space: nowrap; }
+.day-dot { position: absolute; top: 3px; right: 3px; width: 4px; height: 4px; border-radius: 50%; }
+
+.ex-card { background: #0f0f0f; border: 1px solid #1e1e1e; border-radius: 12px; padding: 14px 15px; margin-bottom: 10px; transition: border-color 0.3s; }
+.ex-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+.ex-name { font-family: 'DM Serif Display', serif; font-size: 16px; color: #aaa; }
+.ex-name.done { color: #ddd; }
+.ex-check { font-size: 13px; margin-right: 6px; }
+.ex-target { font-family: 'DM Mono', monospace; font-size: 10px; color: #444; margin-left: 6px; }
+.ex-vol { text-align: right; }
+.ex-vol-num { font-family: 'DM Mono', monospace; font-size: 12px; }
+.ex-vol-max { font-family: 'DM Mono', monospace; font-size: 9px; color: #444; }
+.ex-edit-btn { background: #1a1a1a; color: #666; font-size: 15px; padding: 4px 10px; border-radius: 8px; line-height: 1; letter-spacing: 2px; flex-shrink: 0; }
+
+.set-row { display: flex; align-items: center; gap: 7px; margin-bottom: 6px; }
+.set-num { font-family: 'DM Mono', monospace; font-size: 11px; color: #444; width: 14px; }
+.set-input { width: 60px; padding: 7px 8px; background: #161616; border: 1px solid #2a2a2a; border-radius: 7px; color: #ddd; font-size: 14px; font-family: 'DM Mono', monospace; text-align: center; }
+.set-x { font-size: 12px; color: #444; }
+.set-vol { font-family: 'DM Mono', monospace; font-size: 11px; color: #444; min-width: 40px; }
+.set-del { background: none; color: #2e2e2e; font-size: 18px; padding: 0 2px; line-height: 1; }
+
+.add-set-btn { background: none; color: #3a3a3a; font-family: 'DM Mono', monospace; font-size: 11px; padding: 4px 0; margin-top: 2px; }
+.add-ex-btn { width: 100%; padding: 14px; background: #0f0f0f; border: 1px dashed #2a2a2a !important; border-radius: 12px; color: #555; font-family: 'DM Mono', monospace; font-size: 12px; letter-spacing: 0.5px; margin-top: 4px; }
+
+.day-summary { display: flex; justify-content: space-between; align-items: flex-end; padding-bottom: 12px; margin-bottom: 16px; border-bottom-width: 1px; border-bottom-style: solid; }
+.day-label-sub { font-family: 'DM Mono', monospace; font-size: 9px; letter-spacing: 2px; text-transform: uppercase; }
+.day-label-main { font-family: 'DM Serif Display', serif; font-size: 24px; color: #e8e8e8; }
+.day-progress { font-family: 'DM Mono', monospace; font-size: 11px; color: #555; }
+.day-vol-num { font-family: 'DM Mono', monospace; font-size: 19px; }
+.day-vol-unit { font-size: 11px; color: #555; }
+
+.rest-day { text-align: center; padding: 80px 20px; }
+.rest-emoji { font-size: 40px; margin-bottom: 12px; }
+.rest-title { font-family: 'DM Serif Display', serif; font-size: 22px; color: #555; }
+.rest-sub { font-family: 'DM Mono', monospace; font-size: 13px; color: #444; margin-top: 8px; }
+
+/* Modal */
+.modal-overlay { position: fixed; inset: 0; background: rgba(0,0,0,0.8); z-index: 200; display: flex; align-items: flex-end; justify-content: center; }
+.modal-overlay.hidden { display: none; }
+.modal { background: #111; border: 1px solid #252525; border-radius: 20px 20px 0 0; padding: 24px 20px; padding-bottom: max(40px, env(safe-area-inset-bottom, 40px)); width: 100%; max-width: 540px; }
+.modal h3 { font-family: 'DM Serif Display', serif; font-size: 20px; color: #e8e8e8; margin-bottom: 18px; }
+.modal-label { font-family: 'DM Mono', monospace; font-size: 10px; color: #555; letter-spacing: 1.5px; text-transform: uppercase; margin-bottom: 7px; display: block; }
+.modal-text-input { width: 100%; padding: 13px 14px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; color: #e8e8e8; font-size: 16px; font-family: 'DM Sans', sans-serif; margin-bottom: 16px; }
+.modal-num-input { width: 80px; padding: 11px 12px; background: #1a1a1a; border: 1px solid #2a2a2a; border-radius: 10px; color: #e8e8e8; font-size: 16px; font-family: 'DM Mono', monospace; text-align: center; }
+.modal-row { display: flex; gap: 10px; margin-bottom: 16px; align-items: center; }
+.modal-row span { font-family: 'DM Mono', monospace; font-size: 13px; color: #555; }
+.modal-btn { width: 100%; padding: 14px; border-radius: 12px; font-size: 15px; font-weight: 600; font-family: 'DM Sans', sans-serif; margin-top: 6px; }
+.modal-btn.primary { color: #0a0a0a; }
+.modal-btn.danger { background: #2a1010; color: #e86a4a; border: 1px solid #4a2020 !important; }
+.modal-btn.cancel { background: none; color: #555; font-weight: 400; font-size: 14px; }
+
+#toast { position: fixed; bottom: 30px; left: 50%; transform: translateX(-50%); background: #1e3a1e; border: 1px solid #3a6a3a; border-radius: 20px; padding: 10px 22px; font-family: 'DM Mono', monospace; font-size: 13px; color: #6acd6a; opacity: 0; transition: opacity 0.3s; pointer-events: none; white-space: nowrap; z-index: 300; }
+#toast.show { opacity: 1; }
+
+.history-week { background: #0f0f0f; border: 1px solid #1e1e1e; border-radius: 12px; padding: 16px; margin-bottom: 14px; }
+.history-week-header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+.history-week-title { font-family: 'DM Serif Display', serif; font-size: 18px; color: #ccc; }
+.history-week-vol { font-family: 'DM Mono', monospace; font-size: 14px; color: #c8a96e; }
+.history-day-row { display: flex; justify-content: space-between; margin-bottom: 4px; }
+.history-day-label { font-family: 'DM Mono', monospace; font-size: 12px; color: #555; }
+.empty-state { text-align: center; padding: 60px 20px; font-family: 'DM Mono', monospace; font-size: 13px; color: #444; }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="header">
+    <div class="header-inner">
+      <div class="header-top">
+        <div>
+          <div class="title-sub">PPL × Arnold</div>
+          <div class="title-main">Training Log</div>
+        </div>
+        <div class="week-nav" id="weekNav"></div>
+      </div>
+      <div class="view-tabs">
+        <button class="view-tab" data-view="log" onclick="switchView('log')">Einheit</button>
+        <button class="view-tab" data-view="history" onclick="switchView('history')">Verlauf</button>
+      </div>
+    </div>
+  </div>
+  <div id="day-tabs"></div>
+  <div id="content"></div>
+</div>
+
+<div class="modal-overlay hidden" id="modalOverlay" onclick="closeModalOutside(event)">
+  <div class="modal" id="modal"></div>
+</div>
+<div id="toast">✓ Gespeichert</div>
+
+<script>
+const DEFAULT_PLAN = {
+  Montag:     { label:"Push",     color:"#e8643a", sets:[2,2,3,3,2,3,2,2,3],       exercises:["Schrägbank","Schulterpresse","Overhead","Seitheben","Cable Butterflys","Pushdowns","Dips","Frontheben","Cable Crunches"] },
+  Dienstag:   { label:"Pull",     color:"#4a9eda", sets:[2,2,2,2,2,2,2,2,2,3,3],   exercises:["Preacher Curls","Reverse Flys","Latzig eng","Latzig breit","Rudern breit","Scott Hammer Curls","Hyperextension","Rudern eng","Reverse Curls","Wrist Curls","Reverse Wrist Curls"] },
+  Mittwoch:   { label:"Legs",     color:"#7ec86e", sets:[2,2,2,2,2,2,3],            exercises:["Leg Curl","Waden heben","Beinpresse","RDL","Bulgarian Split Squat","Leg Extension","Cable Crunches"] },
+  Donnerstag: { label:"Torso",    color:"#c8a96e", sets:[2,2,2,2,2,2,2,2,3,3],     exercises:["Schrägbank","Cable Butterflys","High to Low Flys","Latzig eng","Latzig breit","Rudern breit","Hyperextension","Rudern eng","Wrist Curls","Reverse Wrist Curls"] },
+  Freitag:    { label:"Rest Day", color:"#555",    sets:[],                          exercises:[] },
+  Samstag:    { label:"Arme",     color:"#b06ec8", sets:[2,3,2,2,3,3,2,2,3],       exercises:["Schulterpresse","Seitheben","Scott Curls","Scott Hammer Curls","Overhead","Pushdowns","Pontheben","Dips","Cable Crunches"] },
+  Sonntag:    { label:"Legs",     color:"#7ec86e", sets:[2,2,2,2,2,2,2,3,3],       exercises:["Leg Curl","Waden heben","Beinpresse","RDL","Bulgarian Split Squat","Leg Extension","Reverse Curls","Wrist Curls","Reverse Wrist Curls"] },
+};
+const DAYS = Object.keys(DEFAULT_PLAN);
+
+let state = { activeWeek:0, activeDay:"Montag", activeView:"log", weeks:[] };
+
+function makeWeek(n) {
+  const data = {};
+  DAYS.forEach(d => {
+    const p = DEFAULT_PLAN[d];
+    data[d] = p.exercises.map((name, i) => ({
+      name, targetSets: p.sets[i] || 3,
+      sets: Array.from({ length: p.sets[i] || 3 }, () => ({ weight:"", reps:"" }))
+    }));
+  });
+  return { n, data };
+}
+
+function color(day) { return DEFAULT_PLAN[day]?.color || "#c8a96e"; }
+function label(day) { return DEFAULT_PLAN[day]?.label || day; }
+
+function save() { try { localStorage.setItem("ppl_v2", JSON.stringify(state)); } catch(e){} showToast(); }
+function saveQ() { try { localStorage.setItem("ppl_v2", JSON.stringify(state)); } catch(e){} }
+
+function load() {
+  try { const r = localStorage.getItem("ppl_v2"); if(r) state = JSON.parse(r); } catch(e){}
+  if (!state.weeks?.length) { state.weeks = [makeWeek(1)]; state.activeWeek = 0; }
+  if (!state.activeDay) state.activeDay = DAYS[([6,0,1,2,3,4,5])[new Date().getDay()]];
+  if (!state.activeView) state.activeView = "log";
+}
+
+function showToast() {
+  const t = document.getElementById("toast");
+  t.classList.add("show"); setTimeout(() => t.classList.remove("show"), 1600);
+}
+
+// Modal
+function openModal(html) {
+  document.getElementById("modal").innerHTML = html;
+  document.getElementById("modalOverlay").classList.remove("hidden");
+  setTimeout(() => { const i = document.querySelector("#modal input[type=text]"); if(i) i.focus(); }, 80);
+}
+function closeModal() { document.getElementById("modalOverlay").classList.add("hidden"); }
+function closeModalOutside(e) { if(e.target.id === "modalOverlay") closeModal(); }
+
+// Edit exercise
+function openEditModal(ei) {
+  const ex = state.weeks[state.activeWeek].data[state.activeDay][ei];
+  const c = color(state.activeDay);
+  openModal(`
+    <h3>Übung bearbeiten</h3>
+    <label class="modal-label">Name</label>
+    <input type="text" class="modal-text-input" id="eName" value="${ex.name}">
+    <label class="modal-label">Ziel-Sätze</label>
+    <div class="modal-row">
+      <input type="number" class="modal-num-input" id="eSets" value="${ex.targetSets}" min="1" max="20">
+      <span>Sätze</span>
+    </div>
+    <button class="modal-btn primary" style="background:${c}" onclick="doEdit(${ei})">✓ Speichern</button>
+    <button class="modal-btn danger" onclick="askDelete(${ei})">✕ Übung löschen</button>
+    <button class="modal-btn cancel" onclick="closeModal()">Abbrechen</button>
+  `);
+}
+
+function doEdit(ei) {
+  const name = document.getElementById("eName").value.trim();
+  const sets = Math.max(1, parseInt(document.getElementById("eSets").value)||3);
+  if (!name) return;
+  const ex = state.weeks[state.activeWeek].data[state.activeDay][ei];
+  ex.name = name;
+  while (ex.sets.length < sets) ex.sets.push({ weight:"", reps:"" });
+  if (ex.sets.length > sets) ex.sets = ex.sets.slice(0, sets);
+  ex.targetSets = sets;
+  closeModal(); save(); render();
+}
+
+function askDelete(ei) {
+  const ex = state.weeks[state.activeWeek].data[state.activeDay][ei];
+  openModal(`
+    <h3 style="color:#e86a4a">Löschen?</h3>
+    <p style="color:#666;font-size:14px;margin-bottom:20px;line-height:1.6">„${ex.name}" wird aus diesem Tag entfernt. Alle eingetragenen Werte gehen verloren.</p>
+    <button class="modal-btn danger" onclick="doDelete(${ei})">Ja, löschen</button>
+    <button class="modal-btn cancel" onclick="closeModal()">Abbrechen</button>
+  `);
+}
+
+function doDelete(ei) {
+  state.weeks[state.activeWeek].data[state.activeDay].splice(ei, 1);
+  closeModal(); save(); render();
+}
+
+// Add exercise
+function openAddModal() {
+  const c = color(state.activeDay);
+  openModal(`
+    <h3>Übung hinzufügen</h3>
+    <label class="modal-label">Name</label>
+    <input type="text" class="modal-text-input" id="nName" placeholder="z.B. Bankdrücken">
+    <label class="modal-label">Anzahl Sätze</label>
+    <div class="modal-row">
+      <input type="number" class="modal-num-input" id="nSets" value="3" min="1" max="20">
+      <span>Sätze</span>
+    </div>
+    <button class="modal-btn primary" style="background:${c}" onclick="doAdd()">+ Hinzufügen</button>
+    <button class="modal-btn cancel" onclick="closeModal()">Abbrechen</button>
+  `);
+}
+
+function doAdd() {
+  const name = document.getElementById("nName").value.trim();
+  const sets = Math.max(1, parseInt(document.getElementById("nSets").value)||3);
+  if (!name) { document.getElementById("nName").style.borderColor="#e86a4a"; return; }
+  state.weeks[state.activeWeek].data[state.activeDay].push({
+    name, targetSets: sets,
+    sets: Array.from({ length: sets }, () => ({ weight:"", reps:"" }))
+  });
+  closeModal(); save(); render();
+}
+
+// Set manipulation
+function updateSet(ei, si, field, val) {
+  state.weeks[state.activeWeek].data[state.activeDay][ei].sets[si][field] = val;
+  saveQ(); updateCardUI(ei); updateSummaryUI(); renderDayTabs();
+}
+function addSet(ei) {
+  state.weeks[state.activeWeek].data[state.activeDay][ei].sets.push({ weight:"", reps:"" });
+  saveQ(); render();
+}
+function removeSet(ei, si) {
+  const sets = state.weeks[state.activeWeek].data[state.activeDay][ei].sets;
+  if (sets.length <= 1) return;
+  sets.splice(si, 1); saveQ(); render();
+}
+
+// Render
+function render() {
+  renderWeekNav(); renderViewTabs();
+  if (state.activeView === "history") {
+    document.getElementById("day-tabs").style.display = "none";
+    renderHistory();
+  } else {
+    document.getElementById("day-tabs").style.display = "block";
+    renderDayTabs(); renderDay();
+  }
+}
+
+function renderWeekNav() {
+  const nav = document.getElementById("weekNav");
+  nav.innerHTML = "";
+  state.weeks.forEach((w, i) => {
+    const b = document.createElement("button");
+    b.className = "week-btn " + (i===state.activeWeek?"active":"inactive");
+    b.textContent = "W"+w.n;
+    b.onclick = () => { state.activeWeek=i; state.activeView="log"; render(); };
+    nav.appendChild(b);
+  });
+  const add = document.createElement("button");
+  add.className = "week-btn add"; add.textContent = "+ Woche";
+  add.onclick = () => {
+    state.weeks.push(makeWeek(state.weeks.length+1));
+    state.activeWeek = state.weeks.length-1;
+    state.activeDay = "Montag"; state.activeView = "log";
+    saveQ(); render();
+  };
+  nav.appendChild(add);
+}
+
+function renderViewTabs() {
+  const c = color(state.activeDay);
+  document.querySelectorAll(".view-tab").forEach(b => {
+    const v = b.dataset.view;
+    b.style.color = v===state.activeView ? c : "#555";
+    b.style.borderBottomColor = v===state.activeView ? c : "transparent";
+  });
+}
+
+function renderDayTabs() {
+  const container = document.getElementById("day-tabs");
+  container.innerHTML = "";
+  const week = state.weeks[state.activeWeek];
+  DAYS.forEach(day => {
+    const c = color(day), isActive = day===state.activeDay;
+    const exData = week.data[day]||[];
+    const hasData = exData.some(ex=>ex.sets.some(s=>s.weight||s.reps));
+    const b = document.createElement("button");
+    b.className = "day-tab"; b.textContent = day.slice(0,2);
+    b.style.cssText = `border:1px solid ${isActive?c:"#222"};background:${isActive?c+"22":"transparent"};color:${isActive?c:"#555"}`;
+    if (hasData) { const d=document.createElement("span"); d.className="day-dot"; d.style.background=c; b.appendChild(d); }
+    b.onclick = () => { state.activeDay=day; render(); };
+    container.appendChild(b);
+  });
+}
+
+function renderDay() {
+  const content = document.getElementById("content");
+  const day = state.activeDay, c = color(day), lbl = label(day);
+  const week = state.weeks[state.activeWeek];
+  const exData = week.data[day]||[];
+
+  if (day==="Freitag" && !exData.length) {
+    content.innerHTML = `<div class="rest-day"><div class="rest-emoji">😴</div><div class="rest-title">Rest Day</div><div class="rest-sub">Erhol dich gut!</div></div>`;
+    return;
+  }
+
+  const totalVol = calcVol(exData);
+  const done = exData.filter(ex=>ex.sets.filter(s=>s.weight&&s.reps).length>=ex.targetSets).length;
+
+  let html = `<div class="day-summary" style="border-bottom-color:${c}22">
+    <div>
+      <div class="day-label-sub" style="color:${c}">${day}</div>
+      <div class="day-label-main">${lbl}</div>
+      <div class="day-progress" id="dayProg">${done}/${exData.length} Übungen</div>
+    </div>
+    <div style="text-align:right">
+      <div class="day-vol-num" id="dayVol" style="color:${c}">${totalVol>0?totalVol.toFixed(0)+`<span class="day-vol-unit"> kg</span>`:""}</div>
+    </div>
+  </div>`;
+
+  exData.forEach((ex, ei) => { html += buildExCard(ex, ei, c); });
+  html += `<button class="add-ex-btn" onclick="openAddModal()">＋ Übung hinzufügen</button>`;
+  content.innerHTML = html;
+}
+
+function buildExCard(ex, ei, c) {
+  const valid = ex.sets.filter(s=>s.weight&&s.reps);
+  const vol = valid.reduce((a,s)=>a+parseFloat(s.weight)*parseInt(s.reps),0);
+  const maxW = valid.length ? Math.max(...valid.map(s=>parseFloat(s.weight))) : 0;
+  const done = valid.length >= ex.targetSets;
+
+  let h = `<div class="ex-card" id="exC${ei}" style="border-color:${done?c+"44":"#1e1e1e"}">
+    <div class="ex-header">
+      <div style="display:flex;align-items:center;flex:1;min-width:0;gap:4px">
+        ${done?`<span class="ex-check" style="color:${c}">✓</span>`:""}
+        <span class="ex-name${done?" done":""}">${ex.name}</span>
+        <span class="ex-target">${ex.targetSets}×</span>
+      </div>
+      <div style="display:flex;align-items:center;gap:8px">
+        ${vol>0?`<div class="ex-vol"><div class="ex-vol-num" style="color:${c}">${vol.toFixed(0)} kg</div><div class="ex-vol-max">max ${maxW}kg</div></div>`:""}
+        <button class="ex-edit-btn" onclick="openEditModal(${ei})">···</button>
+      </div>
+    </div>`;
+
+  ex.sets.forEach((s, si) => {
+    const sv = (s.weight&&s.reps) ? (parseFloat(s.weight)*parseInt(s.reps)).toFixed(0)+" kg" : "";
+    h += `<div class="set-row">
+      <span class="set-num">${si+1}</span>
+      <input class="set-input" type="number" placeholder="kg" value="${s.weight}" oninput="updateSet(${ei},${si},'weight',this.value)">
+      <span class="set-x">×</span>
+      <input class="set-input" type="number" placeholder="Wdh" value="${s.reps}" oninput="updateSet(${ei},${si},'reps',this.value)">
+      <span class="set-vol">${sv}</span>
+      ${ex.sets.length>1?`<button class="set-del" onclick="removeSet(${ei},${si})">−</button>`:""}
+    </div>`;
+  });
+
+  h += `<button class="add-set-btn" onclick="addSet(${ei})">+ Satz</button></div>`;
+  return h;
+}
+
+function updateCardUI(ei) {
+  const day = state.activeDay, c = color(day);
+  const ex = state.weeks[state.activeWeek].data[day][ei];
+  const card = document.getElementById("exC"+ei); if(!card) return;
+  const valid = ex.sets.filter(s=>s.weight&&s.reps);
+  const done = valid.length>=ex.targetSets;
+  const vol = valid.reduce((a,s)=>a+parseFloat(s.weight)*parseInt(s.reps),0);
+  const maxW = valid.length ? Math.max(...valid.map(s=>parseFloat(s.weight))) : 0;
+  card.style.borderColor = done ? c+"44" : "#1e1e1e";
+  card.querySelectorAll(".set-row").forEach((row,si)=>{
+    const s=ex.sets[si], sv=row.querySelector(".set-vol");
+    if(sv&&s) sv.textContent=(s.weight&&s.reps)?(parseFloat(s.weight)*parseInt(s.reps)).toFixed(0)+" kg":"";
+  });
+  const hdr = card.querySelector(".ex-header > div:last-child");
+  if(hdr){
+    let vd=hdr.querySelector(".ex-vol");
+    if(vol>0){
+      if(!vd){vd=document.createElement("div");vd.className="ex-vol";hdr.insertBefore(vd,hdr.querySelector(".ex-edit-btn"));}
+      vd.innerHTML=`<div class="ex-vol-num" style="color:${c}">${vol.toFixed(0)} kg</div><div class="ex-vol-max">max ${maxW}kg</div>`;
+    } else if(vd) vd.remove();
+  }
+}
+
+function updateSummaryUI() {
+  const day = state.activeDay, c = color(day);
+  const exData = state.weeks[state.activeWeek].data[day]||[];
+  const totalVol = calcVol(exData);
+  const done = exData.filter(ex=>ex.sets.filter(s=>s.weight&&s.reps).length>=ex.targetSets).length;
+  const p=document.getElementById("dayProg"); if(p) p.textContent=`${done}/${exData.length} Übungen`;
+  const v=document.getElementById("dayVol"); if(v){v.style.color=c;v.innerHTML=totalVol>0?totalVol.toFixed(0)+`<span class="day-vol-unit"> kg</span>`:""}
+}
+
+function calcVol(exData) {
+  return exData.reduce((t,ex)=>t+ex.sets.filter(s=>s.weight&&s.reps).reduce((a,s)=>a+parseFloat(s.weight)*parseInt(s.reps),0),0);
+}
+
+function renderHistory() {
+  const content = document.getElementById("content");
+  const past = state.weeks.filter((_,i)=>i<state.activeWeek);
+  if (!past.length) { content.innerHTML=`<div class="empty-state">Noch keine vergangenen Wochen.</div>`; return; }
+  let html="";
+  [...past].reverse().forEach(week=>{
+    const tv=DAYS.flatMap(d=>(week.data[d]||[]).flatMap(ex=>ex.sets.filter(s=>s.weight&&s.reps).map(s=>parseFloat(s.weight)*parseInt(s.reps)))).reduce((a,b)=>a+b,0);
+    html+=`<div class="history-week"><div class="history-week-header"><div class="history-week-title">Woche ${week.n}</div><div class="history-week-vol">${tv.toFixed(0)} kg</div></div>`;
+    DAYS.forEach(day=>{
+      const dv=(week.data[day]||[]).flatMap(ex=>ex.sets.filter(s=>s.weight&&s.reps).map(s=>parseFloat(s.weight)*parseInt(s.reps))).reduce((a,b)=>a+b,0);
+      if(!dv) return;
+      html+=`<div class="history-day-row"><span class="history-day-label">${day} · ${label(day)}</span><span style="font-family:'DM Mono',monospace;font-size:12px;color:${color(day)}">${dv.toFixed(0)} kg</span></div>`;
+    });
+    html+=`</div>`;
+  });
+  content.innerHTML=html;
+}
+
+function switchView(v) { state.activeView=v; render(); }
+
+load(); render();
+</script>
+</body>
+</html>
